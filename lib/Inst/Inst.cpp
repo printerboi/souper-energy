@@ -741,6 +741,7 @@ Inst *InstContext::getInst(Inst::Kind K, unsigned Width,
   llvm::FoldingSetNodeID ID;
   ID.AddInteger(K);
   ID.AddInteger(Width);
+
   for (auto O : *InstOps)
     ID.AddPointer(O);
   if (!DemandedBits.isAllOnes())
@@ -754,6 +755,7 @@ Inst *InstContext::getInst(Inst::Kind K, unsigned Width,
   Insts.emplace_back(N);
   N->K = K;
   N->Width = Width;
+  N->energy = N->getCost(K);
   N->Ops = *InstOps;
   N->DemandedBits = DemandedBits;
   N->Available = Available;
@@ -917,42 +919,64 @@ bool Inst::isDivRem(Inst::Kind K) {
     K == SRem;
 }
 
-int Inst::getCost(Inst::Kind K) {
+double Inst::getCost(Inst::Kind K) {
   switch (K) {
     case Var:
+      return 0.0;
     case Const:
+      return 0.0;
     case UntypedConst:
+      return 0.0;
     case SAddO:
+      return 0.00189638371062746;
     case UAddO:
+      return 0.00189638371062746;
     case SSubO:
+      return 0.001222735960203113;
     case USubO:
+      return 0.001222735960203113;
     case SMulO:
+      return 0.0015399467819081452;
     case UMulO:
-      return 0;
+      return 0.0015399467819081452;
     case BitReverse:
+      return 0.0;
     case BSwap:
+      return 0.0;
     case CtPop:
+      return 0.0;
     case Cttz:
+      return 0.0;
     case Ctlz:
+      return 0.0;
     case SDiv:
+      return 0.0014248611450407556;
     case UDiv:
+      return 0.0021533626162463263;
     case SRem:
+      return 0.001123705756498997;
     case URem:
-      return 5;
+      return 0.002113783835634711;
     case FShl:
+      return 0.0016694591792512012;
     case FShr:
+      return 0.0013457028440720168;
     case SAddSat:
+      return 0.0;
     case UAddSat:
+      return 0.0;
     case SSubSat:
+      return 0.0;
     case USubSat:
+      return 0.0;
     case Select:
-      return 3;
+      return 0.0;
     default:
-      return 1;
+      return 0.0;
   }
 }
 
-static int costHelper(Inst *I, Inst *Root, std::set<Inst *> &Visited,
+static double costHelper(Inst *I, Inst *Root, std::set<Inst *> &Visited,
                       bool IgnoreDepsWithExternalUses) {
   if (!Visited.insert(I).second)
     return 0;
@@ -960,13 +984,13 @@ static int costHelper(Inst *I, Inst *Root, std::set<Inst *> &Visited,
       Root->DepsWithExternalUses.find(I) != Root->DepsWithExternalUses.end()) {
     return 0;
   }
-  int Cost = Inst::getCost(I->K);
+  double Cost = Inst::getCost(I->K);
   for (auto Op : I->Ops)
     Cost += costHelper(Op, Root, Visited, IgnoreDepsWithExternalUses);
   return Cost;
 }
 
-int souper::cost(Inst *I, bool IgnoreDepsWithExternalUses) {
+double souper::cost(Inst *I, bool IgnoreDepsWithExternalUses) {
   std::set<Inst *> Visited;
   return costHelper(I, I, Visited, IgnoreDepsWithExternalUses);
 }
@@ -995,7 +1019,7 @@ int souper::instCount(Inst *I) {
   return countHelper(I, Visited);
 }
 
-int souper::benefit(Inst *LHS, Inst *RHS) {
+double souper::benefit(Inst *LHS, Inst *RHS) {
   return cost(LHS, /*IgnoreDepsWithExternalUses=*/true) - cost(RHS);
 }
 

@@ -240,7 +240,9 @@ public:
       for (auto &R : B->Replacements)
         AddToCandidateMap(CandMap, R);
 
+
     for (auto &Cand : CandMap) {
+      Cand.Mapping.LHS->energy = Inst::getCost(Cand.Mapping.LHS->K);
 
       if (DebugLevel > 1)
         errs() << "\n================= LHS number " << ++LHSNum << " ====================\n\n";
@@ -267,6 +269,7 @@ public:
         dynamicProfile(&F, Cand);
         continue;
       }
+
       std::vector<Inst *> RHSs;
       if (std::error_code EC =
           S->infer(Cand.BPCs, Cand.PCs, Cand.Mapping.LHS,

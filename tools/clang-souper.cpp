@@ -62,5 +62,6 @@ int main(int argc, const char **argv) {
 
   KVStore *KV = 0;
   std::unique_ptr<Solver> S = GetSolver(KV);
+  llvm::outs() << "Hello world!" << "\n";
   return SolveCandidateMap(llvm::outs(), CandMap, S.get(), IC, 0) ? 0 : 1;
 }

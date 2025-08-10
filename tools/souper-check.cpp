@@ -225,7 +225,7 @@ int SolveInst(const MemoryBufferRef &MB, Solver *S) {
         return 0;
       }
     } else if (InferRHS || ReInferRHS) {
-      int OldCost;
+      double OldCost;
       std::vector<Inst *> RHSs;
       if (ReInferRHS) {
         OldCost = cost(Rep.Mapping.RHS);
@@ -241,8 +241,8 @@ int SolveInst(const MemoryBufferRef &MB, Solver *S) {
         Rep.Mapping.RHS = RHSs.front();
         ++Success;
         if (ReInferRHS) {
-          int NewCost = cost(Rep.Mapping.RHS);
-          int LHSCost = cost(Rep.Mapping.LHS);
+          double NewCost = cost(Rep.Mapping.RHS);
+          double LHSCost = cost(Rep.Mapping.LHS);
           if (NewCost <= OldCost)
             llvm::outs() << "; RHS inferred successfully, no cost regression";
           else

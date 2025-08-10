@@ -131,6 +131,7 @@ struct Inst : llvm::FoldingSetNode {
   Kind K;
   unsigned Number;
   unsigned Width;
+  double energy;
   Block *B;
   bool Available = true;
   llvm::APInt Val;
@@ -169,7 +170,7 @@ struct Inst : llvm::FoldingSetNode {
   static bool isCommutative(Kind K);
   static bool isShift(Kind K);
   static bool isDivRem(Kind K);
-  static int getCost(Kind K);
+  static double getCost(Kind K);
   llvm::APInt KnownZeros;
   llvm::APInt KnownOnes;
   bool NonZero;
@@ -283,11 +284,11 @@ struct SynthesisContext {
   unsigned Timeout;
 };
 
-int cost(Inst *I, bool IgnoreDepsWithExternalUses = false);
-int backendCost(Inst *I, bool IgnoreDepsWithExternalUses = false);
+double cost(Inst *I, bool IgnoreDepsWithExternalUses = false);
+double backendCost(Inst *I, bool IgnoreDepsWithExternalUses = false);
 int countHelper(Inst *I, std::set<Inst *> &Visited);
 int instCount(Inst *I);
-int benefit(Inst *LHS, Inst *RHS);
+double benefit(Inst *LHS, Inst *RHS);
 
 void PrintReplacement(llvm::raw_ostream &Out, const BlockPCs &BPCs,
                       const std::vector<InstMapping> &PCs, InstMapping Mapping,

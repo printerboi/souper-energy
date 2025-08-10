@@ -74,6 +74,7 @@ typedef std::pair<LocVar, Inst *> LocInst;
 struct Component {
   Inst::Kind Kind;
   unsigned Width;
+  double energy;
   std::vector<unsigned> OpWidths;
 };
 
@@ -95,43 +96,43 @@ static const std::set<Inst::Kind> UnsupportedCompKinds = {
 /// a component of that width is instantiated.
 /// Again, note that constants are treated as ordinary inputs
 static const std::vector<Component> CompLibrary = {
-  Component{Inst::Add, 0, {0,0}},
-  Component{Inst::Sub, 0, {0,0}},
-  Component{Inst::Mul, 0, {0,0}},
-  Component{Inst::UDiv, 0, {0,0}},
-  Component{Inst::SDiv, 0, {0,0}},
-  Component{Inst::UDivExact, 0, {0,0}},
-  Component{Inst::SDivExact, 0, {0,0}},
-  Component{Inst::URem, 0, {0,0}},
-  Component{Inst::SRem, 0, {0,0}},
-  Component{Inst::And, 0, {0,0}},
-  Component{Inst::Or, 0, {0,0}},
-  Component{Inst::Xor, 0, {0,0}},
-  Component{Inst::Shl, 0, {0,0}},
-  Component{Inst::LShr, 0, {0,0}},
-  Component{Inst::LShrExact, 0, {0,0}},
-  Component{Inst::AShr, 0, {0,0}},
-  Component{Inst::AShrExact, 0, {0,0}},
-  Component{Inst::Select, 0, {1,0,0}},
-  Component{Inst::Eq, 1, {0,0}},
-  Component{Inst::Ne, 1, {0,0}},
-  Component{Inst::Ult, 1, {0,0}},
-  Component{Inst::Slt, 1, {0,0}},
-  Component{Inst::Ule, 1, {0,0}},
-  Component{Inst::Sle, 1, {0,0}},
+  Component{Inst::Add, 0, 0.00189638371062746, {0,0}},
+  Component{Inst::Sub, 0, 0.001222735960203113, {0,0}},
+  Component{Inst::Mul, 0, 0.0015399467819081452, {0,0}},
+  Component{Inst::UDiv, 0, 0.0021533626162463263, {0,0}},
+  Component{Inst::SDiv, 0, 0.0014248611450407556, {0,0}},
+  Component{Inst::UDivExact, 0, 0.0021533626162463263, {0,0}},
+  Component{Inst::SDivExact, 0, 0.0014248611450407556, {0,0}},
+  Component{Inst::URem, 0, 0.002113783835634711, {0,0}},
+  Component{Inst::SRem, 0, 0.001123705756498997, {0,0}},
+  Component{Inst::And, 0, 0.00189638371062746, {0,0}},
+  Component{Inst::Or, 0, 0.00189638371062746, {0,0}},
+  Component{Inst::Xor, 0, 0.00189638371062746, {0,0}},
+  Component{Inst::Shl, 0, 0.0016694591792512012, {0,0}},
+  Component{Inst::LShr, 0, 0.0013457028440720168, {0,0}},
+  Component{Inst::LShrExact, 0, 0.0013457028440720168, {0,0}},
+  Component{Inst::AShr, 0, 0.0013457028440720168, {0,0}},
+  Component{Inst::AShrExact, 0, 0.0013457028440720168, {0,0}},
+  Component{Inst::Select, 0, 0, {1,0,0}},
+  Component{Inst::Eq, 1, 0, {0,0}},
+  Component{Inst::Ne, 1, 0, {0,0}},
+  Component{Inst::Ult, 1, 0, {0,0}},
+  Component{Inst::Slt, 1, 0, {0,0}},
+  Component{Inst::Ule, 1, 0, {0,0}},
+  Component{Inst::Sle, 1, 0, {0,0}},
   //
-  Component{Inst::CtPop, 0, {0}},
-  Component{Inst::BSwap, 0, {0}},
-  Component{Inst::Freeze, 0, {0}},
-  Component{Inst::BitReverse, 0, {0}},
-  Component{Inst::Cttz, 0, {0}},
-  Component{Inst::Ctlz, 0, {0}},
-  Component{Inst::FShl, 0, {0,0,0}},
-  Component{Inst::FShr, 0, {0,0,0}},
-  Component{Inst::SAddSat, 0, {0, 0}},
-  Component{Inst::UAddSat, 0, {0, 0}},
-  Component{Inst::SSubSat, 0, {0, 0}},
-  Component{Inst::USubSat, 0, {0, 0}}
+  Component{Inst::CtPop, 0, 0, {0}},
+  Component{Inst::BSwap, 0, 0, {0}},
+  Component{Inst::Freeze, 0, 0, {0}},
+  Component{Inst::BitReverse, 0, 0, {0}},
+  Component{Inst::Cttz, 0, 0, {0}},
+  Component{Inst::Ctlz, 0, 0, {0}},
+  Component{Inst::FShl, 0, 0, {0,0,0}},
+  Component{Inst::FShr, 0, 0, {0,0,0}},
+  Component{Inst::SAddSat, 0, 0, {0, 0}},
+  Component{Inst::UAddSat, 0, 0, {0, 0}},
+  Component{Inst::SSubSat, 0, 0, {0, 0}},
+  Component{Inst::USubSat, 0, 0, {0, 0}}
 };
 
 class InstSynthesis {

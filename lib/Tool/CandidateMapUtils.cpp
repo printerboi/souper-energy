@@ -169,6 +169,7 @@ bool SolveCandidateMap(llvm::raw_ostream &OS, CandidateMap &M,
           return false;
         }
       } else {
+        OS << "Infering values..." << "\n";
         std::vector<Inst *> RHSs;
         if (std::error_code EC =
             S->infer(Cand.BPCs, Cand.PCs, Cand.Mapping.LHS,

@@ -138,7 +138,7 @@ namespace {
 // experiment with synthesizing at reduced bitwidth, then expanding the result
 // aggressively avoid calling into the solver
 
-void addGuess(Inst *RHS, unsigned TargetWidth, InstContext &IC, int MaxCost,
+void addGuess(Inst *RHS, unsigned TargetWidth, InstContext &IC, double MaxCost,
               std::vector<Inst *> &Guesses, int &TooExpensive) {
   if (TargetWidth > RHS->Width) {
     auto NSExt = IC.getInst(Inst::SExt, TargetWidth, { RHS });
@@ -185,7 +185,7 @@ void sortGuesses(Container &Guesses) {
 using CallbackType = std::function<bool(Inst *)>;
 
 bool getGuesses(const std::set<Inst *> &Inputs,
-                int Width, int LHSCost,
+                int Width, double LHSCost,
                 InstContext &IC, Inst *PrevInst, Inst *PrevSlot,
                 int &TooExpensive,
                 PruneFunc prune, CallbackType Generate) {
@@ -829,7 +829,7 @@ EnumerativeSynthesis::synthesize(SMTLIBSolver *SMTSolver,
   // do not use LHS itself as a candidate
   Cands.erase(SC.LHS);
 
-  int LHSCost = souper::cost(SC.LHS, /*IgnoreDepsWithExternalUses=*/true) + CostFudge;
+  double LHSCost = souper::cost(SC.LHS, /*IgnoreDepsWithExternalUses=*/true) + CostFudge;
   int TooExpensive = 0;
 
   std::vector<Inst *> Inputs;

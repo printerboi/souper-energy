@@ -28,7 +28,7 @@ static cl::opt<unsigned> DebugLevel("souper-synthesis-debug-level",
     cl::desc("Synthesis debug level (default=0). "
     "The larger the number is, the more fine-grained debug "
     "information will be printed"),
-    cl::init(0));
+    cl::init(3));
 static cl::opt<int> CmdMaxCompNum("souper-synthesis-comp-num",
     cl::desc("Maximum number of components (default=all)"),
     cl::init(-1));
@@ -87,7 +87,7 @@ std::error_code InstSynthesis::synthesize(SMTLIBSolver *SMTSolver,
   M = Comps.size() + N;
   assert(M < (1<<LocInstWidth) && "too many inputs and components");
 
-  int LHSCost = cost(LHS);
+  double LHSCost = cost(LHS);
 
   if (DebugLevel > 0) {
     llvm::outs() << "; starting synthesis for LHS\n";
@@ -186,6 +186,8 @@ std::error_code InstSynthesis::synthesize(SMTLIBSolver *SMTSolver,
       if (EC)
         return EC;
 
+      // TODO: Understand why we do not progress beyond this point...
+
       // No valid wiring exists for the target comp number
       if (!IsSat) {
         if (DebugLevel > 1)
@@ -217,8 +219,10 @@ std::error_code InstSynthesis::synthesize(SMTLIBSolver *SMTSolver,
       // of such a component would be two and not one. To address this issue,
       // we forbid candidates that have no cost benefit and continue to search
       // for others
-      int CandCost = cost(Cand);
-      int Benefit = benefit(LHS, Cand);
+      double CandCost = cost(Cand);
+      double Benefit = benefit(LHS, Cand);
+      llvm::outs() << "Benefit: " << Benefit << "\n";
+
       if (!IgnoreCost && Benefit <= 0) {
         if (DebugLevel > 1)
           llvm::outs() << "candidate has no benefit\n";
@@ -343,8 +347,8 @@ void InstSynthesis::setCompLibrary() {
   for (auto const &In : Inputs) {
     if (In->Width == DefaultWidth)
       continue;
-    Comps.push_back(Component{Inst::ZExt, DefaultWidth, {In->Width}});
-    Comps.push_back(Component{Inst::SExt, DefaultWidth, {In->Width}});
+    Comps.push_back(Component{Inst::ZExt, DefaultWidth, In->energy, {In->Width}});
+    Comps.push_back(Component{Inst::SExt, DefaultWidth, In->energy, {In->Width}});
   }
   // Second, for each input/constant create a component of DefaultWidth
   for (auto &Comp : InitComps) {
@@ -362,7 +366,7 @@ void InstSynthesis::setCompLibrary() {
   }
   // Third, create one trunc comp to match the output width if necessary
   if (LHS->Width < DefaultWidth)
-    Comps.push_back(Component{Inst::Trunc, LHS->Width, {DefaultWidth}});
+    Comps.push_back(Component{Inst::Trunc, LHS->Width, LHS->energy, {DefaultWidth}});
 }
 
 void InstSynthesis::initInputVars(InstContext &IC) {
@@ -509,9 +513,10 @@ void InstSynthesis::printInitInfo() {
   llvm::outs() << "N: " << N << ", M: " << M << "\n";
   llvm::outs() << "default width: " << DefaultWidth << "\n";
   llvm::outs() << "output width: " << LHS->Width << "\n";
+  llvm::outs() << "output energy: " << LHS->energy << "\n";
   llvm::outs() << "component library: ";
   for (auto const &Comp : Comps) {
-    llvm::outs() << Inst::getKindName(Comp.Kind) << " (" << Comp.Width << ", { ";
+    llvm::outs() << Inst::getKindName(Comp.Kind) << " (" << Comp.Width << " [" << Comp.energy << "]" << ", { ";
     for (auto const &Width : Comp.OpWidths)
       llvm::outs() << Width << " ";
     llvm::outs() << "}); ";

@@ -57,7 +57,7 @@ public:
 bool genModule(InstContext &IC, Inst *I, llvm::Module &Module);
 
 struct BackendCost {
-  std::vector<int> C;
+  std::vector<double> C;
 };
 
   // void getBackendCost(InstContext &IC, Inst *I, BackendCost &BC);
