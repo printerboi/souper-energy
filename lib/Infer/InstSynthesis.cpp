@@ -28,14 +28,17 @@ static cl::opt<unsigned> DebugLevel("souper-synthesis-debug-level",
     cl::desc("Synthesis debug level (default=0). "
     "The larger the number is, the more fine-grained debug "
     "information will be printed"),
-    cl::init(0));
+    cl::init(3));
 static cl::opt<int> CmdMaxCompNum("souper-synthesis-comp-num",
     cl::desc("Maximum number of components (default=all)"),
     cl::init(-1));
+
+// SPECIFY HERE, WHICH INSTRUCTIONS SHOULD BE SYNTHESIZED!!!
+
 static cl::opt<std::string> CmdUserCompKinds("souper-synthesis-comps",
     cl::Hidden,
     cl::desc("Comma-separated list of instruction synthesis component kinds"),
-    cl::init(""));
+    cl::init("and,or,xor"));
 static cl::opt<bool> IgnoreCost("souper-synthesis-ignore-cost",
     cl::Hidden,
     cl::desc("Ignore cand inst cost (default=false)"),
@@ -217,13 +220,24 @@ std::error_code InstSynthesis::synthesize(SMTLIBSolver *SMTSolver,
       // of such a component would be two and not one. To address this issue,
       // we forbid candidates that have no cost benefit and continue to search
       // for others
-      int CandCost = cost(Cand);
-      int Benefit = benefit(LHS, Cand);
-      if (!IgnoreCost && Benefit <= 0) {
-        if (DebugLevel > 1)
-          llvm::outs() << "candidate has no benefit\n";
+      //int CandCost = cost(Cand);
+      //int Benefit = benefit(LHS, Cand);
+
+      // SPEAR ENERGY CALCULATION
+      double CandEnergyCost = energyCost(Cand);
+      double EnergyBenefit = energyBenefit(LHS, Cand);
+
+      if (!IgnoreCost && EnergyBenefit <= 0) {
+        if (DebugLevel > 1){
+          llvm::outs() << "candidate has no benefit: Cand: " << CandEnergyCost << " LHS: " << energyCost(LHS) << "\n";
+          //llvm::outs() << "I(Cand) =  " << Cand->K << " I(LHS) = " << LHS->K << "\n";
+        }
         forbidInvalidCandWiring(CandWiring, LoopPCs, WiringPCs, IC);
         continue;
+      }else{
+        if (DebugLevel > 1){
+          llvm::outs() << "YIPPHIE candidate benefit :" << EnergyBenefit << "\n";
+        }
       }
 
       // Does the candidate work for all inputs?
@@ -237,6 +251,7 @@ std::error_code InstSynthesis::synthesize(SMTLIBSolver *SMTSolver,
       EC = SMTSolver->isSatisfiable(QueryStr, IsSat, ModelInsts.size(),
                                     &ModelVals, Timeout);
       if (EC)
+        llvm::outs() << "LECKEI" << "\n";
         return EC;
 
       // Success
@@ -246,8 +261,8 @@ std::error_code InstSynthesis::synthesize(SMTLIBSolver *SMTSolver,
         if (DebugLevel > 0) {
           PrintReplacementRHS(llvm::outs(), Cand, Context);
           llvm::outs() << "; LHS cost = " << LHSCost
-                       << ", RHS cost = " << CandCost
-                       << ", benefit = " << (Benefit > 0 ? Benefit : 0)
+                       << ", RHS cost = " << CandEnergyCost
+                       << ", benefit = " << (EnergyBenefit > 0 ? EnergyBenefit : 0)
                        << "\n";
         }
         RHS = Cand;

@@ -952,6 +952,77 @@ int Inst::getCost(Inst::Kind K) {
   }
 }
 
+double Inst::getEnergyCost(Inst::Kind K) {
+    switch (K) {
+        // add
+        case Add:
+        case AddNSW:
+        case AddNUW:
+        case AddNW:
+            return 0.00189638371062746;
+        // sub
+        case Sub:
+        case SubNSW:
+        case SubNUW:
+        case SubNW:
+            return 0.001222735960203113;
+
+        // mul
+        case Mul:
+        case MulNSW:
+        case MulNUW:
+        case MulNW:
+            return 0.0015399467819081452;
+
+        // sdiv
+        case SDiv:
+        case SDivExact:
+            return 0.0014248611450407556;
+
+        // udiv
+        case UDiv:
+        case UDivExact:
+            return 0.0021533626162463263;
+
+        // srem
+        case SRem:
+            return 0.001123705756498997;
+
+        // urem
+        case URem:
+            return 0.002113783835634711;
+
+        // shl
+        case Shl:
+        case ShlNSW:
+        case ShlNUW:
+        case ShlNW:
+            return 0.0016694591792512012;
+
+        // shr → LShr, LShrExact, AShr, AShrExact
+        case LShr:
+        case LShrExact:
+        case AShr:
+        case AShrExact:
+            return 0.0013457028440720168;
+
+        // cast (alle ZExt, SExt, Trunc)
+        case ZExt:
+        case SExt:
+        case Trunc:
+            return 0.0009754470406218321;
+
+        // programflow (z.B. Phi, Select, Branch etc.)
+        case Phi:
+        case Select:
+            return 0.001735074037342572;
+
+        default:
+            return 0.00001; // Standard, wenn kein Eintrag in Liste
+    }
+}
+
+
 static int costHelper(Inst *I, Inst *Root, std::set<Inst *> &Visited,
                       bool IgnoreDepsWithExternalUses) {
   if (!Visited.insert(I).second)
@@ -969,6 +1040,25 @@ static int costHelper(Inst *I, Inst *Root, std::set<Inst *> &Visited,
 int souper::cost(Inst *I, bool IgnoreDepsWithExternalUses) {
   std::set<Inst *> Visited;
   return costHelper(I, I, Visited, IgnoreDepsWithExternalUses);
+}
+
+static double energyCostHelper(Inst *I, Inst *Root, std::set<Inst *> &Visited,
+                      bool IgnoreDepsWithExternalUses) {
+  if (!Visited.insert(I).second)
+    return 0;
+  if (IgnoreDepsWithExternalUses && I != Root &&
+      Root->DepsWithExternalUses.find(I) != Root->DepsWithExternalUses.end()) {
+    return 0;
+  }
+  double Cost = Inst::getEnergyCost(I->K);
+  for (auto Op : I->Ops)
+    Cost += energyCostHelper(Op, Root, Visited, IgnoreDepsWithExternalUses);
+  return Cost;
+}
+
+double souper::energyCost(Inst *I, bool IgnoreDepsWithExternalUses) {
+  std::set<Inst *> Visited;
+  return energyCostHelper(I, I, Visited, IgnoreDepsWithExternalUses);
 }
 
 int souper::countHelper(Inst *I, std::set<Inst *> &Visited) {
@@ -997,6 +1087,10 @@ int souper::instCount(Inst *I) {
 
 int souper::benefit(Inst *LHS, Inst *RHS) {
   return cost(LHS, /*IgnoreDepsWithExternalUses=*/true) - cost(RHS);
+}
+
+double souper::energyBenefit(Inst *LHS, Inst *RHS) {
+  return energyCost(LHS, /*IgnoreDepsWithExternalUses=*/true) - energyCost(RHS);
 }
 
 void souper::PrintReplacement(llvm::raw_ostream &Out,
